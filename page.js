@@ -29,7 +29,7 @@ for (const pre of document.querySelectorAll("pre")) {
 // given to OpenMap - MiniMap. The picture is 5100 x 3570 units, a unit 2.77 yards.
 {
 const cv = document.getElementById("demo"), c = cv.getContext("2d"), tip = document.getElementById("tip");
-const zoom = document.getElementById("zoom"), api = document.getElementById("api"), out = document.getElementById("zoomOut"), says = document.getElementById("says");
+const zoom = document.getElementById("zoom"), on = id => document.getElementById(id).checked, out = document.getElementById("zoomOut"), says = document.getElementById("says");
 const YARD = 2.77, STOCK = 233, ME = [1832, 1204];
 // each zone's map on the picture: left, top, width, height
 const MAPS = { 1420: [884, 598, 1652, 1131], 1421: [731, 1413, 1535, 1051], 1422: [1840, 775, 1572, 1076] };
@@ -40,12 +40,19 @@ const PINS = [
 	[1420, .76, .60, ORE, "Copper Vein"], [1420, .38, .47, CHEST, "Battered Chest"], [1420, .33, .60, HERB, "Peacebloom"], [1420, .52, .71, HERB, "Silverleaf"],
 	[1421, .47, .22, HERB, "Briarthorn"], [1421, .56, .33, ORE, "Tin Vein"], [1421, .40, .41, HERB, "Mageroyal"], [1422, .32, .57, HERB, "Goldthorn"], [1422, .45, .50, ORE, "Mithril Deposit"], [1422, .56, .62, CHEST, "Solid Chest"]
 ].map(([m, x, y, colour, title]) => { const r = MAPS[m]; return { x: r[0] + x * r[2], y: r[1] + y * r[3], colour, title }; });
+// the road from Brill to the Bulwark, and two areas: a camp's shape and a circle
+const ROAD = [[1832,1204],[1865,1200],[1900,1205],[1925,1230],[1948,1250],[1950,1275],[1947,1290],[1990,1290],[2040,1305],[2090,1335],[2125,1360],[2160,1395],[2200,1413],[2250,1410],[2310,1410]];
+const AREAS = [
+	{ title: "Agamand Mills", colour: "255 158 51", at: [[1590,970],[1720,945],[1775,1010],[1750,1090],[1640,1105],[1575,1050]] },
+	{ title: "Silverleaf", colour: "89 217 102", at: Array.from({ length: 48 }, (_, i) => [1912 + Math.cos(i * Math.PI / 24) * 62, 1163 + Math.sin(i * Math.PI / 24) * 62]) }
+];
+PINS.at(-1).title = "Rare Spawn"; PINS.at(-1).edge = true; PINS.at(-1).colour = "#ff5a4d";
 const pics = {};
 function pic(src) {
 	const p = pics[src] ??= Object.assign(new Image(), { src: "img/" + src, onload: draw });
 	return p.complete && p.naturalWidth ? p : null;
 }
-let shown = [];
+let shown = [], zones = [];
 function draw() {
 	const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
 	if (!w) return;
@@ -61,34 +68,59 @@ function draw() {
 		const p = pic(`map/${i}_${j}.webp`); if (p) c.drawImage(p, i * 510 - 1, j * 510 - 1, 512, 512);
 	}
 	c.restore();
+	const X = x => w / 2 + (x - ME[0]) * s, Y = y => h / 2 + (y - ME[1]) * s;
+	const trace = at => { c.beginPath(); at.forEach(([x, y], i) => i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))); };
+	zones = [];
+	if (on("areas")) for (const a of AREAS) {
+		trace(a.at); c.closePath();
+		c.fillStyle = `rgb(${a.colour} / .27)`; c.fill(); c.strokeStyle = `rgb(${a.colour} / .8)`; c.lineWidth = 2; c.stroke();
+		zones.push(a);
+	}
+	if (on("routes")) {
+		trace(ROAD); c.lineJoin = c.lineCap = "round";
+		c.strokeStyle = "rgb(13 10 8 / .55)"; c.lineWidth = 6; c.stroke(); c.strokeStyle = "#4fc2f7"; c.lineWidth = 3.5; c.stroke();
+	}
 	const size = Math.max(9, h * .042);
 	let own = 0;
 	shown = [];
 	for (const p of PINS) {
 		const x = w / 2 + (p.x - ME[0]) * s, y = h / 2 + (p.y - ME[1]) * s;
-		if (x < size / 2 || x > w - size / 2 || y < size / 2 || y > h - size / 2) continue;
+		if (x < size / 2 || x > w - size / 2 || y < size / 2 || y > h - size / 2) {
+			if (!p.edge || !on("pins")) continue;
+			// (an arrow on the edge, toward it)
+			const dx = x - w / 2, dy = y - h / 2, k = Math.min((w / 2 - 14) / Math.abs(dx), (h / 2 - 14) / Math.abs(dy)), ex = w / 2 + dx * k, ey = h / 2 + dy * k;
+			c.save(); c.translate(ex, ey); c.rotate(Math.atan2(dy, dx)); c.beginPath(); c.moveTo(11, 0); c.lineTo(-8, -8); c.lineTo(-3, 0); c.lineTo(-8, 8); c.closePath();
+			c.fillStyle = p.colour; c.fill(); c.lineWidth = 1.5; c.strokeStyle = "#17130c"; c.stroke(); c.restore();
+			shown.push([ex, ey, p]);
+			continue;
+		}
 		// (the game's own minimap: a square in the middle, and only close up)
 		const theirs = near && Math.abs(x - w / 2) < h / 2 * .93;
-		if (theirs) own++; else if (!api.checked) continue;
+		if (theirs) own++; else if (!on("pins")) continue;
 		shown.push([x, y, p]);
 		c.beginPath(); c.arc(x, y, size / 2, 0, 7); c.fillStyle = p.colour; c.fill(); c.lineWidth = Math.max(1.5, size * .14); c.strokeStyle = "#17130c"; c.stroke();
 	}
 	if (near) { c.setLineDash([6, 6]); c.lineWidth = 1.5; c.strokeStyle = "rgb(255 255 255 / .75)"; c.strokeRect((w - h) / 2, 1, h, h - 2); c.setLineDash([]); }
 	const me = pic("arrow.webp"); if (me) c.drawImage(me, w / 2 - 13, h / 2 - 13, 26, 26);
 	out.textContent = `${(Math.round(yards * 2 / 10) * 10).toLocaleString("en-US")} yards, top to bottom`;
+	const any = on("pins") || on("routes") || on("areas");
 	says.textContent = near
-		? "Inside the dashed line is the game's own minimap, with the icons your addon puts there. " + (api.checked ? "Your pins carry on past it." : "Past it, there's nothing.")
-		: api.checked ? "Further out than the game's minimap goes, and your pins are still there." : "Further out than the game's minimap goes, your icons have nowhere to show.";
+		? "Inside the dashed line is the game's own minimap, with the icons your addon puts there. " + (any ? "What you hand over carries on past it." : "Past it, there's nothing.")
+		: any ? "Further out than the game's minimap goes, and it's all still there." : "Further out than the game's minimap goes, your icons have nowhere to show.";
 }
 zoom.addEventListener("input", () => { tip.hidden = true; draw(); });
-api.addEventListener("change", () => { tip.hidden = true; draw(); });
+for (const id of ["pins", "routes", "areas"]) document.getElementById(id).addEventListener("change", () => { tip.hidden = true; draw(); });
+const inside = (at, x, y) => { let yes = false; for (let i = 0, j = at.length - 1; i < at.length; j = i++) { const [a, b] = at[i], [p, q] = at[j]; if ((b > y) !== (q > y) && x < (p - a) * (y - b) / (q - b) + a) yes = !yes; } return yes; };
 cv.addEventListener("pointermove", ev => {
 	const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
 	const at = shown.filter(p => Math.hypot(p[0] - x, p[1] - y) < 14).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
-	tip.hidden = !at;
-	if (!at) return;
-	tip.innerHTML = "<b></b><span>Your addon's pin</span>"; tip.firstChild.textContent = at[2].title;
-	tip.style.left = Math.min(at[0] + 14, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = Math.max(4, at[1] - tip.offsetHeight - 8) + "px";
+	const u = r.height / 2 / (150 * Math.pow(20, zoom.value / 100) / YARD);
+	const zone = !at && zones.findLast(a => inside(a.at, ME[0] + (x - r.width / 2) / u, ME[1] + (y - r.height / 2) / u));
+	tip.hidden = !(at || zone);
+	if (tip.hidden) return;
+	tip.innerHTML = "<b></b><span></span>"; tip.firstChild.textContent = (at ? at[2] : zone).title; tip.lastChild.textContent = at ? "Your addon's pin" : "Your addon's area";
+	const [tx, ty] = at || [x, y];
+	tip.style.left = Math.min(tx + 14, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = Math.max(4, ty - tip.offsetHeight - 8) + "px";
 });
 cv.addEventListener("pointerleave", () => tip.hidden = true);
 new ResizeObserver(draw).observe(cv);

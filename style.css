@@ -89,3 +89,7 @@ footer p + p { margin-top: 6px; }
 }
 @media (max-width: 480px) { .top { gap: 10px; } .brand { font-size: 16px; gap: 9px; } .brand small { font-size: 13px; } .button.slim { padding: 0 11px; font-size: 14px; } }
 @media (min-width: 1700px) { :root { --page: 1720px; } body { font-size: 19px; } .band > * { max-width: 1160px; } pre code { font-size: 17px; } .lead { font-size: 21px; } }
+.ticks { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.band > dl { margin-top: 24px; }
+.band > h3 + p { margin-top: 6px; color: var(--soft); }
+.calls h3 + h3 { margin-top: 4px; }

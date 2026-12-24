@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pins API for Addon Authors | OpenMap - MiniMap</title>
-<meta name="description" content="Show your WoW Forever addon's pins on OpenMap - MiniMap's painted map: zoomed far out, while it's dragged, and right to the edges of a wide map. Two functions, one list.">
+<title>API for Addon Authors | OpenMap - MiniMap</title>
+<meta name="description" content="Put your WoW Forever addon's pins, routes and shaded areas on OpenMap - MiniMap's painted map: zoomed far out, while it's dragged, and right to the edges of a wide map.">
 <meta name="theme-color" content="#17181b">
 <link rel="canonical" href="https://api.openmapminimap.com/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://api.openmapminimap.com/">
-<meta property="og:title" content="OpenMap - MiniMap: Pins API for Addon Authors">
-<meta property="og:description" content="Show your addon's pins on the painted minimap. Two functions, one list.">
+<meta property="og:title" content="OpenMap - MiniMap: API for Addon Authors">
+<meta property="og:description" content="Put your addon's pins, routes and shaded areas on the painted minimap.">
 <meta property="og:image" content="https://api.openmapminimap.com/img/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.png">
@@ -24,7 +24,9 @@
 	<nav aria-label="Page">
 		<a href="#quick">Quick Start</a>
 		<a href="#functions">Functions</a>
-		<a href="#pin">A Pin</a>
+		<a href="#pin">Pins</a>
+		<a href="#route">Routes</a>
+		<a href="#area">Areas</a>
 		<a href="#examples">Examples</a>
 		<a href="#know">Good to Know</a>
 	</nav>
@@ -34,15 +36,19 @@
 <main>
 <section class="hero" id="start">
 	<div class="words">
-		<h1>Your addon's pins, on the painted map</h1>
-		<p class="lead">OpenMap - MiniMap goes on past the game's own minimap: zoomed far out, dragged away, and right to the edges of a wide map. Icons you place on the minimap yourself can't follow it there. Hand over a list of your pins and they can.</p>
+		<h1>Your addon, on the painted map</h1>
+		<p class="lead">OpenMap - MiniMap goes on past the game's own minimap: zoomed far out, dragged away, and right to the edges of a wide map. Icons you place on the minimap yourself can't follow it there. Hand over your pins, routes and areas, and they can.</p>
 		<p class="go"><a class="button" href="#quick">Quick Start</a></p>
-		<p class="note"><b>Using HereBeDragons-Pins-2.0?</b> Your icons are drawn already. There's nothing to do.</p>
+		<p class="note"><b>Using HereBeDragons-Pins-2.0?</b> Your icons are drawn already. Routes and areas are still yours to add.</p>
 	</div>
 	<figure class="demo">
-		<div class="frame"><canvas id="demo" role="img" aria-label="A wide minimap of Tirisfal Glades with an addon's pins on it"></canvas><div class="tip" id="tip" hidden></div></div>
+		<div class="frame"><canvas id="demo" role="img" aria-label="A wide minimap of Tirisfal Glades with an addon's pins, a route and shaded areas on it"></canvas><div class="tip" id="tip" hidden></div></div>
 		<figcaption>
-			<label class="tick" for="api"><input type="checkbox" id="api" checked><span>Pins given to OpenMap - MiniMap</span></label>
+			<div class="ticks">
+				<label class="tick" for="pins"><input type="checkbox" id="pins" checked><span>Pins</span></label>
+				<label class="tick" for="routes"><input type="checkbox" id="routes" checked><span>Route</span></label>
+				<label class="tick" for="areas"><input type="checkbox" id="areas" checked><span>Areas</span></label>
+			</div>
 			<label class="slider" for="zoom"><span>Zoom</span><output id="zoomOut" for="zoom"></output></label>
 			<input type="range" id="zoom" min="0" max="100" value="58">
 			<p class="small" id="says" aria-live="polite"></p>
@@ -53,11 +59,11 @@
 <section class="band" id="quick">
 	<h2>Quick start</h2>
 	<p>Give your addon's name and a list. That's all there is to it.</p>
-	<pre data-lua="quick"><code>local function ShowPins()
-	local MiniMapPins = OpenMapMiniMapPins      -- nil when the player doesn't have the addon
-	if not MiniMapPins then return end
+	<pre data-lua="quick"><code>local function Show()
+	local MiniMap = OpenMapMiniMapAPI       -- nil when the player doesn't have the addon
+	if not MiniMap then return end
 
-	MiniMapPins.Set("MyAddon", {
+	MiniMap.SetPins("MyAddon", {
 		{ map = 1420, x = 0.62, y = 0.50, texture = "Interface\\AddOns\\MyAddon\\dot",
 			color = { 0.35, 0.85, 0.4 }, title = "Silverleaf", lines = { "Seen here 3 times" } },
 		{ map = 1420, x = 0.47, y = 0.61, texture = "Interface\\AddOns\\MyAddon\\dot",
@@ -67,8 +73,8 @@ end
 
 local frame = CreateFrame("Frame")
 frame:RegisterEvent("PLAYER_LOGIN")
-frame:SetScript("OnEvent", ShowPins)</code></pre>
-	<p>Something changed? Call <code>Set</code> again with the whole new list. It takes the place of the old one.</p>
+frame:SetScript("OnEvent", Show)</code></pre>
+	<p>Something changed? Call it again with the whole new list. It takes the place of the old one.</p>
 	<p>Want it ready before <code>PLAYER_LOGIN</code>? Add this line to your toc and OpenMap - MiniMap loads before you:</p>
 	<pre data-plain><code>## OptionalDeps: OpenMap_MiniMap</code></pre>
 </section>
@@ -77,35 +83,38 @@ frame:SetScript("OnEvent", ShowPins)</code></pre>
 	<h2>Functions</h2>
 	<div class="calls">
 		<article>
-			<h3><code>OpenMapMiniMapPins.Set(name, pins)</code></h3>
-			<p>Shows your pins, in place of any you gave before under that name.</p>
+			<h3><code>OpenMapMiniMapAPI.SetPins(name, pins)</code></h3>
+			<h3><code>OpenMapMiniMapAPI.SetRoutes(name, routes)</code></h3>
+			<h3><code>OpenMapMiniMapAPI.SetAreas(name, areas)</code></h3>
+			<p>Shows your list, in place of the one of that kind you gave before. The three are kept apart, so new pins leave your routes alone.</p>
 			<dl>
-				<dt><code>name</code></dt><dd>Your addon's name. Each addon's pins are kept apart by it.</dd>
-				<dt><code>pins</code></dt><dd>A list of <a href="#pin">pins</a>, 5,000 at most.</dd>
-				<dt>Returns</dt><dd><code>true</code> and how many pins were taken. A pin with no picture or no place is left out, so a count lower than your list means some were. When the call itself is refused: <code>false</code> and why.</dd>
+				<dt><code>name</code></dt><dd>Your addon's name. Each addon's things are kept apart by it.</dd>
+				<dt>The list</dt><dd>5,000 <a href="#pin">pins</a>, 500 <a href="#route">routes</a> or 500 <a href="#area">areas</a> at most. All your routes together can have 5,000 points, and so can all your areas.</dd>
+				<dt>Returns</dt><dd><code>true</code> and how many were taken. Anything without what it needs is left out, so a count lower than your list means some were. When the call itself is refused: <code>false</code> and why.</dd>
 			</dl>
 		</article>
 		<article>
-			<h3><code>OpenMapMiniMapPins.Clear(name)</code></h3>
-			<p>Takes all your pins away.</p>
-			<dl><dt>Returns</dt><dd><code>true</code>, or <code>false</code> when there were none under that name.</dd></dl>
+			<h3><code>OpenMapMiniMapAPI.Clear(name)</code></h3>
+			<p>Takes all your pins, routes and areas away. For one kind alone, set an empty list.</p>
+			<dl><dt>Returns</dt><dd><code>true</code>, or <code>false</code> when there was nothing under that name.</dd></dl>
 		</article>
 		<article>
-			<h3><code>OpenMapMiniMapPins.VERSION</code></h3>
+			<h3><code>OpenMapMiniMapAPI.VERSION</code></h3>
 			<p>The number of this interface, <code>1</code>. It goes up when something is added.</p>
 		</article>
 	</div>
+	<h3>A place on the map</h3>
+	<p>Wherever a place is needed, give it in one of these two ways.</p>
+	<dl>
+		<dt><code>map</code>, <code>x</code>, <code>y</code></dt><dd>A uiMapID, and a place on that map from 0 to 1.</dd>
+		<dt><code>continent</code>, <code>worldX</code>, <code>worldY</code></dt><dd>An instance ID, and the first two values <code>UnitPosition</code> gives, in the order it gives them.</dd>
+	</dl>
 </section>
 
 <section class="band" id="pin">
-	<h2>A pin</h2>
-	<p>Each pin is a table. It needs a place and a picture; the rest is up to you.</p>
+	<h2>Pins</h2>
+	<p>A pin needs a place and a picture. The rest is up to you.</p>
 	<div class="fields">
-		<h3>Where it is <small>one of the two</small></h3>
-		<dl>
-			<dt><code>map</code>, <code>x</code>, <code>y</code></dt><dd>A uiMapID, and a place on that map from 0 to 1.</dd>
-			<dt><code>continent</code>, <code>worldX</code>, <code>worldY</code></dt><dd>An instance ID, and the first two values <code>UnitPosition</code> gives, in the order it gives them.</dd>
-		</dl>
 		<h3>Its picture <small>a texture or an atlas</small></h3>
 		<dl>
 			<dt><code>texture</code></dt><dd>A path or a file number.</dd>
@@ -125,15 +134,50 @@ frame:SetScript("OnEvent", ShowPins)</code></pre>
 		<h3>The rest</h3>
 		<dl>
 			<dt><code>onClick(frame, button, pin)</code></dt><dd>A plain click. A right-click, or one with Ctrl or Shift held, stays the minimap's own.</dd>
-			<dt><code>always</code></dt><dd><code>true</code> if you don't put this one on the game's minimap yourself. It's then shown close to the player too. Without it, a pin gives way wherever yours would already be showing.</dd>
+			<dt><code>edge</code></dt><dd><code>true</code> for an arrow on the map's edge, pointing to the pin while it's off the map. For the ones that matter: your first 20 get one.</dd>
+			<dt><code>own</code></dt><dd><code>true</code> if you already put this one on the game's minimap yourself. Ours stands aside wherever yours is showing, so the player never sees two.</dd>
 		</dl>
 	</div>
+</section>
+
+<section class="band" id="route">
+	<h2>Routes</h2>
+	<p>A route is a line through a list of points, drawn over a thin dark edge so it reads on any ground.</p>
+	<pre data-lua="route"><code>OpenMapMiniMapAPI.SetRoutes("MyAddon", {
+	{ map = 1420, points = { { 0.574, 0.536 }, { 0.606, 0.531 }, { 0.627, 0.549 }, { 0.644, 0.612 } } },
+})</code></pre>
+	<dl>
+		<dt><code>points</code></dt><dd>Two or more, each <code>{ x, y }</code> on the route's <code>map</code>, or <code>{ worldX, worldY }</code> on its <code>continent</code>. One that lies on another map can say so: <code>{ 0.1, 0.4, map = 1422 }</code>.</dd>
+		<dt><code>color</code></dt><dd><code>{ r, g, b }</code>. Light blue if you don't say.</dd>
+		<dt><code>width</code></dt><dd>From 1 to 10, and 3 if you don't say. It stays as wide at every zoom.</dd>
+		<dt><code>alpha</code></dt><dd>How solid it is, from 0 to 1.</dd>
+		<dt><code>own</code></dt><dd><code>true</code> if you already draw it on the game's minimap yourself, as for a pin.</dd>
+	</dl>
+</section>
+
+<section class="band" id="area">
+	<h2>Areas</h2>
+	<p>A shaded area is a circle or any shape you give the corners of. It never blocks clicks or the mouse wheel.</p>
+	<pre data-lua="area"><code>OpenMapMiniMapAPI.SetAreas("MyAddon", {
+	-- a circle, 150 yards from its middle to its edge
+	{ map = 1420, x = 0.62, y = 0.50, radius = 150, title = "Silverleaf", color = { 0.35, 0.85, 0.4 } },
+	-- a shape, by its corners in order
+	{ map = 1420, points = { { 0.42, 0.33 }, { 0.50, 0.31 }, { 0.52, 0.38 }, { 0.44, 0.42 } },
+		title = "Agamand Mills", lines = { "Rare spawns here" } },
+})</code></pre>
+	<dl>
+		<dt><code>points</code></dt><dd>Its corners in order, three or more, given like a route's points.</dd>
+		<dt>A place and <code>radius</code></dt><dd>A circle instead. The radius is in yards.</dd>
+		<dt><code>color</code></dt><dd><code>{ r, g, b }</code>. Orange if you don't say.</dd>
+		<dt><code>alpha</code></dt><dd>How solid its inside is, from 0.05 to 0.6, and 0.25 if you don't say. The map under it stays readable.</dd>
+		<dt><code>title</code>, <code>lines</code></dt><dd>Its tooltip. A pin's comes first where they meet.</dd>
+	</dl>
 </section>
 
 <section class="band" id="examples">
 	<h2>Examples</h2>
 	<h3>Your own tooltip, and a click</h3>
-	<pre data-lua="click"><code>OpenMapMiniMapPins.Set("MyAddon", {
+	<pre data-lua="click"><code>OpenMapMiniMapAPI.SetPins("MyAddon", {
 	{
 		map = 1420, x = 0.62, y = 0.50, atlas = "VignetteKill", size = 20,
 		spot = "Brill",                            -- a field of your own
@@ -151,8 +195,8 @@ frame:SetScript("OnEvent", ShowPins)</code></pre>
 	<h3>A pin where the player stands</h3>
 	<pre data-lua="here"><code>local a, b, _, continent = UnitPosition("player")
 if a then
-	OpenMapMiniMapPins.Set("MyAddon", {
-		{ continent = continent, worldX = a, worldY = b, always = true,
+	OpenMapMiniMapAPI.SetPins("MyAddon", {
+		{ continent = continent, worldX = a, worldY = b, edge = true,
 			texture = "Interface\\Icons\\INV_Misc_Map_01", title = "I was here" },
 	})
 end</code></pre>
@@ -161,7 +205,7 @@ end</code></pre>
 	{ map = 1420, x = 0.62, y = 0.50, texture = "Interface\\AddOns\\MyAddon\\dot" },
 	{ map = 1420, x = 0.62, y = 0.50 },           -- no picture: left out
 }
-local ok, count = OpenMapMiniMapPins.Set("MyAddon", pins)
+local ok, count = OpenMapMiniMapAPI.SetPins("MyAddon", pins)
 if not ok then
 	print("Refused: " .. count)
 elseif count &lt; #pins then
@@ -172,12 +216,12 @@ end</code></pre>
 <section class="band" id="know">
 	<h2>Good to know</h2>
 	<ul>
-		<li><b>Your list is copied.</b> Changing a pin afterwards does nothing until you call <code>Set</code> again.</li>
+		<li><b>Your list is copied.</b> Changing something in it afterwards does nothing until you give the list again.</li>
 		<li><b>Call it as often as you like.</b> However many calls come in one frame, the map is drawn once.</li>
 		<li><b>Crowded pins are thinned.</b> Where several with the same picture and colour would lie on top of each other, one is drawn.</li>
 		<li><b>Don't keep the frame.</b> The <code>frame</code> your functions get is yours only while they run. It may show another pin a moment later.</li>
 		<li><b>Errors point to you.</b> If one of your functions fails, the error names your addon and the map carries on.</li>
-		<li><b>Players have the last word.</b> Other Addons' Icons, on the Icons page of the settings, turns every addon's pins off.</li>
+		<li><b>Players have the last word.</b> Other Addons' Icons, on the Icons page of the settings, turns off every addon's pins, routes and areas.</li>
 	</ul>
 </section>
 </main>
