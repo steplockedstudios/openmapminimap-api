@@ -93,3 +93,11 @@ footer p + p { margin-top: 6px; }
 .band > dl { margin-top: 24px; }
 .band > h3 + p { margin-top: 6px; color: var(--soft); }
 .calls h3 + h3 { margin-top: 4px; }
+.band > h2 + h3 { margin-top: 22px; }
+#help ol { margin: 24px 0 0; padding-left: 1.4em; display: grid; gap: 14px; color: var(--soft); max-width: 46em; }
+#help li::marker { color: var(--ink); font-weight: 700; }
+#help b { color: var(--ink); }
+pre[data-chat] code { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 110px; }
+@media (max-width: 620px) { pre[data-chat] code { padding-right: 16px; } }
+dd code { white-space: nowrap; }
+@media (max-width: 620px) { dd code { white-space: normal; } }
