@@ -12,6 +12,9 @@
 <meta property="og:title" content="OpenMap - MiniMap: API for Addon Authors">
 <meta property="og:description" content="Put your addon's pins, routes and shaded areas on the painted minimap.">
 <meta property="og:image" content="https://api.openmapminimap.com/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A wide painted minimap of Tirisfal Glades with an addon's pins, a route and two shaded areas on it">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.png">
 <link rel="stylesheet" href="style.css">
@@ -51,9 +54,10 @@
 				<label class="tick" for="routes"><input type="checkbox" id="routes" checked><span>Route</span></label>
 				<label class="tick" for="areas"><input type="checkbox" id="areas" checked><span>Areas</span></label>
 			</div>
-			<label class="slider" for="zoom"><span>Zoom</span><output id="zoomOut" for="zoom"></output></label>
-			<input type="range" id="zoom" min="0" max="100" value="58">
+			<div class="slider"><label for="zoom">Zoom</label><output id="zoomOut" for="zoom"></output></div>
+			<input type="range" id="zoom" min="0" max="100" value="62">
 			<p class="small" id="says" aria-live="polite"></p>
+			<noscript><p class="small">The map here needs JavaScript. The rest of the page doesn't.</p></noscript>
 		</figcaption>
 	</figure>
 </section>
@@ -84,7 +88,7 @@ frame:RegisterEvent("PLAYER_LOGIN")
 frame:SetScript("OnEvent", Show)</code></pre>
 	<p>Something changed? Call it again with the whole new list. It takes the place of the old one.</p>
 	<h3>Already have minimap icons?</h3>
-	<p>Keep them, for players without this addon. Give the same ones here with <code>own = true</code>. Near the player yours show, everywhere else ours do, and nobody sees two.</p>
+	<p>Keep them, for players without this addon, and for buildings and caves, where the game's own minimap takes over. Give the same ones here with <code>own = true</code>. Near the player yours show, everywhere else ours do, and nobody sees two.</p>
 	<h3>Loading first</h3>
 	<p>From <code>PLAYER_LOGIN</code> on, it's always ready. To call it sooner, add this line to your toc and OpenMap - MiniMap loads before you:</p>
 	<pre data-plain><code>## OptionalDeps: OpenMap_MiniMap</code></pre>
@@ -122,7 +126,6 @@ frame:SetScript("OnEvent", Show)</code></pre>
 	</dl>
 	<p>To find both for where you're standing, paste this into the game's chat:</p>
 	<pre data-chat="where"><code>/run local m=C_Map.GetBestMapForUnit("player") local p=C_Map.GetPlayerMapPosition(m,"player") local a,b,_,c=UnitPosition("player") print("map",m,"x",p.x,"y",p.y) print("continent",c,"worldX",a,"worldY",b)</code></pre>
-	</dl>
 </section>
 
 <section class="band" id="pin">
@@ -133,7 +136,7 @@ frame:SetScript("OnEvent", Show)</code></pre>
 		<dl>
 			<dt><code>texture</code></dt><dd>A path or a file number.</dd>
 			<dt><code>atlas</code></dt><dd>An atlas name.</dd>
-			<dt><code>coords</code></dt><dd>Texture coordinates, 4 or 8 of them.</dd>
+			<dt><code>coords</code></dt><dd>Which part of a <code>texture</code> to show, as <code>SetTexCoord</code> takes it: 4 numbers (left, right, top, bottom) or 8.</dd>
 			<dt><code>size</code></dt><dd>From 6 to 48, and 16 if you don't say. The player's own Map Icon Size goes on top.</dd>
 			<dt><code>color</code></dt><dd>A tint, <code>{ r, g, b }</code>, each from 0 to 1.</dd>
 			<dt><code>alpha</code></dt><dd>How solid it is, from 0 to 1.</dd>
@@ -148,7 +151,7 @@ frame:SetScript("OnEvent", Show)</code></pre>
 		<h3>The rest</h3>
 		<dl>
 			<dt><code>onClick(frame, button, pin)</code></dt><dd>A plain click. A right-click, or one with Ctrl or Shift held, stays the minimap's own. A pin with no tooltip and no click doesn't get in the mouse's way.</dd>
-			<dt><code>edge</code></dt><dd><code>true</code> for an arrow on the map's edge, pointing to the pin while it's off the map. For the ones that matter: your first 20 get one.</dd>
+			<dt><code>edge</code></dt><dd><code>true</code> for an arrow on the map's edge, pointing to the pin while it's off the map. For the ones that matter: your first 20 get one. The arrow has the pin's color, and the tooltip from <code>title</code> also says how many yards away it is.</dd>
 			<dt><code>own</code></dt><dd><code>true</code> if you already put this one on the game's minimap yourself. Ours stands aside wherever yours is showing, so the player never sees two.</dd>
 		</dl>
 	</div>
@@ -161,7 +164,7 @@ frame:SetScript("OnEvent", Show)</code></pre>
 	{ map = 1420, points = { { 0.574, 0.536 }, { 0.606, 0.531 }, { 0.627, 0.549 }, { 0.644, 0.612 } } },
 })</code></pre>
 	<dl>
-		<dt><code>points</code></dt><dd>Two or more, in order, each <code>{ x, y }</code> on the route's <code>map</code>, or <code>{ worldX, worldY }</code> on its <code>continent</code>. One that lies on another map can say so: <code>{ 0.1, 0.4, map = 1422 }</code>. For a loop, give the first point again at the end.</dd>
+		<dt><code>points</code></dt><dd>Two or more, in order, each <code>{ x, y }</code> on the route's <code>map</code>, or <code>{ worldX, worldY }</code> on its <code>continent</code>. One that lies on another map can say so: <code>{ 0.1, 0.4, map = 1422 }</code>. For a loop, give the first point again at the end. A point that isn't a place leaves a gap in the line.</dd>
 		<dt><code>color</code></dt><dd><code>{ r, g, b }</code>. Light blue if you don't say.</dd>
 		<dt><code>width</code></dt><dd>From 1 to 10, and 3 if you don't say. It stays as wide at every zoom.</dd>
 		<dt><code>alpha</code></dt><dd>How solid it is, from 0 to 1.</dd>
@@ -180,7 +183,7 @@ frame:SetScript("OnEvent", Show)</code></pre>
 		title = "Agamand Mills", lines = { "Rare spawns here" } },
 })</code></pre>
 	<dl>
-		<dt><code>points</code></dt><dd>Its corners in order, three or more, given like a route's points.</dd>
+		<dt><code>points</code></dt><dd>Its corners in order, three or more, given like a route's points. If one isn't a place, the whole area is left out.</dd>
 		<dt>A place and <code>radius</code></dt><dd>A circle instead. The radius is in yards, up to 5,000.</dd>
 		<dt><code>color</code></dt><dd><code>{ r, g, b }</code>. Orange if you don't say.</dd>
 		<dt><code>alpha</code></dt><dd>How solid its inside is, from 0.05 to 0.6, and 0.25 if you don't say. The map under it stays readable.</dd>
@@ -265,11 +268,13 @@ end</code></pre>
 		<li><b>Were they taken?</b> Print what the call returns. <a href="#check">Checking what was taken</a> shows how.</li>
 		<li><b>Are <code>x</code> and <code>y</code> from 0 to 1?</b> 62 and 50 are left out. Divide by 100.</li>
 		<li><b>Is it the right map?</b> A map number the painted map doesn't cover is taken but never drawn. The line under <a href="#place">A place on the map</a> prints the one you're in.</li>
+		<li><b>Is the painted map on?</b> It's for the outdoors. Inside buildings, caves and dungeons the game's own minimap takes over, and nothing you give is drawn on it.</li>
+		<li><b>Has the player been there?</b> With Unexplored Land set to Hide, pins on land they haven't explored are hidden too.</li>
 		<li><b>Is the place in view?</b> Zoom out, or give the pin <code>edge = true</code> and follow the arrow.</li>
 		<li><b>Does the picture exist?</b> Try <code>Interface\\Icons\\INV_Misc_Map_01</code> in place of yours.</li>
 		<li><b>Is it switched on?</b> Look for Other Addons' Icons, on the Icons page of the settings.</li>
 	</ol>
-	<p>Still stuck, or missing something you need? Ask in the comments on <a href="https://www.curseforge.com/wow/addons/openmap-minimap-the-openmap-companion">our CurseForge page</a>.</p>
+	<p>Still stuck, or missing something you need? Ask in <a href="https://www.curseforge.com/wow/addons/openmap-minimap-the-openmap-companion/comments">the comments on CurseForge</a>.</p>
 </section>
 </main>
 

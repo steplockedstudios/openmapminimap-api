@@ -23,6 +23,8 @@ for (const pre of document.querySelectorAll("pre")) {
 		setTimeout(() => b.textContent = "Copy", 1600);
 	});
 	pre.append(b);
+	// a line too long for its box is scrolled to with the arrow keys too
+	new ResizeObserver(() => { if (code.scrollWidth > code.clientWidth) code.tabIndex = 0; else code.removeAttribute("tabindex"); }).observe(code);
 }
 
 // The map at the top: a wide minimap, an addon's own icons on the game's part of it, and the same pins
@@ -31,6 +33,8 @@ for (const pre of document.querySelectorAll("pre")) {
 const cv = document.getElementById("demo"), c = cv.getContext("2d"), tip = document.getElementById("tip");
 const zoom = document.getElementById("zoom"), on = id => document.getElementById(id).checked, out = document.getElementById("zoomOut"), says = document.getElementById("says");
 const YARD = 2.77, STOCK = 233, ME = [1832, 1204];
+// from the map's middle to its top edge, in yards: 150 to 2,490, where the picture still fills it
+const reach = () => 150 * Math.pow(16.6, zoom.value / 100);
 // each zone's map on the picture: left, top, width, height
 const MAPS = { 1420: [884, 598, 1652, 1131], 1421: [731, 1413, 1535, 1051], 1422: [1840, 775, 1572, 1076] };
 const HERB = "#59d966", ORE = "#ffa040", CHEST = "#ffe066";
@@ -57,8 +61,7 @@ function draw() {
 	const w = cv.clientWidth, h = cv.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
 	if (!w) return;
 	if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-	// from the middle to the top edge, in yards
-	const yards = 150 * Math.pow(20, zoom.value / 100), s = h / 2 / (yards / YARD), near = yards <= STOCK;
+	const yards = reach(), s = h / 2 / (yards / YARD), near = yards <= STOCK;
 	c.setTransform(dpr, 0, 0, dpr, 0, 0);
 	c.clearRect(0, 0, w, h);
 	c.save(); c.translate(w / 2, h / 2); c.scale(s, s); c.translate(-ME[0], -ME[1]);
@@ -103,26 +106,31 @@ function draw() {
 	if (near) { c.setLineDash([6, 6]); c.lineWidth = 1.5; c.strokeStyle = "rgb(255 255 255 / .75)"; c.strokeRect((w - h) / 2, 1, h, h - 2); c.setLineDash([]); }
 	const me = pic("arrow.webp"); if (me) c.drawImage(me, w / 2 - 13, h / 2 - 13, 26, 26);
 	out.textContent = `${(Math.round(yards * 2 / 10) * 10).toLocaleString("en-US")} yards, top to bottom`;
+	zoom.setAttribute("aria-valuetext", out.textContent);
 	const any = on("pins") || on("routes") || on("areas");
-	says.textContent = near
+	const words = near
 		? "Inside the dashed line is the game's own minimap, with the icons your addon puts there. " + (any ? "What you hand over carries on past it." : "Past it, there's nothing.")
 		: any ? "Further out than the game's minimap goes, and it's all still there." : "Further out than the game's minimap goes, your icons have nowhere to show.";
+	if (says.textContent !== words) says.textContent = words;
 }
 zoom.addEventListener("input", () => { tip.hidden = true; draw(); });
 for (const id of ["pins", "routes", "areas"]) document.getElementById(id).addEventListener("change", () => { tip.hidden = true; draw(); });
 const inside = (at, x, y) => { let yes = false; for (let i = 0, j = at.length - 1; i < at.length; j = i++) { const [a, b] = at[i], [p, q] = at[j]; if ((b > y) !== (q > y) && x < (p - a) * (y - b) / (q - b) + a) yes = !yes; } return yes; };
-cv.addEventListener("pointermove", ev => {
+function point(ev) {
 	const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
 	const at = shown.filter(p => Math.hypot(p[0] - x, p[1] - y) < 14).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
-	const u = r.height / 2 / (150 * Math.pow(20, zoom.value / 100) / YARD);
+	const u = r.height / 2 / (reach() / YARD);
 	const zone = !at && zones.findLast(a => inside(a.at, ME[0] + (x - r.width / 2) / u, ME[1] + (y - r.height / 2) / u));
 	tip.hidden = !(at || zone);
 	if (tip.hidden) return;
 	tip.innerHTML = "<b></b><span></span>"; tip.firstChild.textContent = (at ? at[2] : zone).title; tip.lastChild.textContent = at ? "Your addon's pin" : "Your addon's area";
 	const [tx, ty] = at || [x, y];
 	tip.style.left = Math.min(tx + 14, r.width - tip.offsetWidth - 4) + "px"; tip.style.top = Math.max(4, ty - tip.offsetHeight - 8) + "px";
-});
-cv.addEventListener("pointerleave", () => tip.hidden = true);
+}
+cv.addEventListener("pointermove", point);
+cv.addEventListener("pointerdown", point);
+// (a finger lifted leaves it up, till the next tap)
+cv.addEventListener("pointerleave", ev => { if (ev.pointerType !== "touch") tip.hidden = true; });
 new ResizeObserver(draw).observe(cv);
 draw();
 }
